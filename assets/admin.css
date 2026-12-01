@@ -1,0 +1,619 @@
+/* ==========================================================================
+   GEO & LLMS.txt - Console de Pilotage & Monitoring Admin
+   ========================================================================== */
+
+.geo-llms-wrap {
+    max-width: 1200px;
+    margin: 20px 20px 40px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    color: #1d2327;
+    box-sizing: border-box;
+}
+
+.geo-llms-wrap * {
+    box-sizing: border-box;
+}
+
+/* 1. Header principal */
+.geo-llms-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    background: #ffffff;
+    padding: 22px 28px;
+    border-radius: 10px;
+    border: 1px solid #c3c4c7;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.geo-header-title h1 {
+    font-size: 24px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px 0;
+    color: #1d2327;
+}
+
+.geo-header-title .badge {
+    background: #2271b1;
+    color: #ffffff;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.geo-header-title .tagline {
+    font-size: 13px;
+    color: #646970;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.status-online {
+    background: #edf7ed;
+    color: #1e4620;
+    border: 1px solid #c8e6c9;
+}
+
+.status-online .status-dot {
+    background: #2e7d32;
+    box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
+}
+
+.status-pending {
+    background: #fff8e1;
+    color: #8f6b00;
+    border: 1px solid #ffe082;
+}
+
+.status-pending .status-dot {
+    background: #f57f17;
+}
+
+/* 2. Grille des KPIs (4 colonnes strictes sur desktop) */
+.geo-llms-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.geo-card {
+    background: #ffffff;
+    border: 1px solid #c3c4c7;
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.stat-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    height: 100%;
+}
+
+.stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #f6f7f7;
+    border-radius: 8px;
+    border: 1px solid #e2e4e7;
+    flex-shrink: 0;
+}
+
+.stat-icon .dashicons {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    color: #2271b1;
+}
+
+.stat-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.stat-content h3 {
+    margin: 0 0 8px 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: #646970;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+    color: #1d2327;
+    line-height: 1;
+}
+
+.stat-value .unit {
+    font-size: 13px;
+    font-weight: 400;
+    color: #646970;
+    margin-left: 2px;
+}
+
+.stat-meta {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.meta-pill {
+    font-size: 11px;
+    background: #f0f0f1;
+    color: #3c434a;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.pill-muted {
+    color: #8c8f94;
+    background: #f6f7f7;
+}
+
+.stat-text {
+    font-size: 12px;
+    color: #646970;
+}
+
+.stat-links-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.llms-link-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #2271b1;
+    background: #e7f1f9;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-decoration: none;
+    border: 1px solid #c5d9e8;
+    transition: all 0.15s ease;
+}
+
+.llms-link-badge:hover {
+    background: #2271b1;
+    color: #ffffff;
+    border-color: #2271b1;
+}
+
+.text-success { color: #1e7e34 !important; }
+.text-warning { color: #b06000 !important; }
+
+/* 3. Centre de Contrôle / Action Hub */
+.action-hub-card {
+    margin-bottom: 24px;
+    padding: 24px 28px;
+}
+
+.action-hub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.action-hub-title-block h2 {
+    margin: 0 0 4px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.action-hub-title-block .description {
+    margin: 0;
+    font-size: 13px;
+    color: #646970;
+    line-height: 1.4;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.wp-core-ui .btn-action.btn-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    line-height: 1 !important;
+    padding: 0 18px !important;
+    gap: 8px !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+}
+
+.wp-core-ui .btn-action.btn-action .dashicons,
+.wp-core-ui .btn-action.btn-action .dashicons::before {
+    display: inline-block !important;
+    width: 18px !important;
+    height: 18px !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    top: auto !important;
+}
+
+.action-feedback {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.feedback-msg {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Jauge de progression */
+.geo-progress-container {
+    margin: 18px 0 12px 0;
+}
+
+.geo-progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #f0f0f1;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid #dcdcde;
+}
+
+.geo-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2271b1, #3858e9);
+    transition: width 0.25s ease;
+}
+
+.geo-progress-status {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #646970;
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+.geo-console {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    font-family: Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+    margin-top: 14px;
+    line-height: 1.5;
+}
+
+/* Système Meta Row */
+.system-meta-row {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #f0f0f1;
+    font-size: 12px;
+    color: #646970;
+}
+
+.meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.meta-label {
+    font-weight: 600;
+    color: #1d2327;
+    display: inline-flex;
+    align-items: center;
+}
+
+.meta-label .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    color: #646970;
+    margin-right: 4px;
+}
+
+.meta-code {
+    background: #f6f7f7;
+    border: 1px solid #e2e4e7;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #2c3338;
+}
+
+.badge-tag {
+    background: #eef1f4;
+    color: #464f58;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+    border: 1px solid #d8dee4;
+}
+
+.meta-cron-val {
+    color: #50575e;
+}
+
+/* 4. Cartes de Navigation Vers edit.php (Symétriques & Équilibrées) */
+.native-nav-card {
+    margin-bottom: 24px;
+    padding: 24px 28px;
+}
+
+.nav-card-header h2 {
+    margin: 0 0 4px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.nav-card-header .description {
+    margin: 0 0 18px 0;
+    font-size: 13px;
+    color: #646970;
+    line-height: 1.4;
+}
+
+.nav-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.nav-entry-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+}
+
+.nav-entry-card:hover {
+    background: #ffffff;
+    border-color: #2271b1;
+    box-shadow: 0 4px 12px rgba(34, 113, 177, 0.08);
+    transform: translateY(-1px);
+}
+
+.nav-entry-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: #eef2f6;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+.nav-entry-icon .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    color: #2271b1;
+}
+
+.nav-entry-body {
+    flex: 1;
+}
+
+.nav-entry-body h4 {
+    margin: 0 0 3px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.nav-entry-card:hover .nav-entry-body h4 {
+    color: #2271b1;
+}
+
+.nav-entry-body p {
+    margin: 0;
+    font-size: 12px;
+    color: #646970;
+}
+
+.nav-entry-arrow {
+    font-size: 18px;
+    color: #a0aec0;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.nav-entry-card:hover .nav-entry-arrow {
+    color: #2271b1;
+    transform: translateX(4px);
+}
+
+/* 5. Section Outils Avancés (Accordéon épuré) */
+.fallback-card {
+    background: #fbfbfb;
+    border-color: #dcdcde;
+    padding: 14px 20px;
+}
+
+.fallback-details summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #50575e;
+}
+
+.summary-title {
+    display: inline-flex;
+    align-items: center;
+}
+
+.summary-title .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    margin-right: 6px;
+    color: #646970;
+}
+
+.fallback-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.fallback-details summary::after {
+    content: "▼";
+    font-size: 9px;
+    color: #8c8f94;
+    transition: transform 0.2s ease;
+}
+
+.fallback-details[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.fallback-body {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #e5e5e5;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.csv-upload-form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.csv-input {
+    font-size: 12px;
+}
+
+/* 6. Styles des colonnes personnalisées dans edit.php */
+.manage-column.column-geo_silo {
+    width: 15%;
+}
+
+.manage-column.column-geo_traffic {
+    width: 17%;
+}
+
+.manage-column.column-geo_markdown {
+    width: 8%;
+    text-align: center;
+}
+
+td.column-geo_markdown {
+    text-align: center;
+}
+
+/* 7. Responsive Media Queries */
+@media screen and (max-width: 1020px) {
+    .geo-llms-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media screen and (max-width: 680px) {
+    .geo-llms-wrap {
+        margin: 10px 10px 30px 0;
+    }
+
+    .geo-llms-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .nav-card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .action-hub-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .action-buttons {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .btn-action {
+        width: 100%;
+        justify-content: center;
+    }
+}
