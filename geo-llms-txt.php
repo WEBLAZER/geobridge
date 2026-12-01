@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       GEO & LLMS.txt – Generative Engine Optimization, AI Search & Markdown
- * Plugin URI:        https://weblazer.fr
+ * Plugin URI:        https://github.com/WEBLAZER/geo-llms-txt
  * Description:       Generative Engine Optimization (GEO) engine for WordPress. Generates standard llms.txt & llms-full.txt, serves semantic Markdown mirrors for AI search engines with anti-duplicate SEO protection, and provides real-time private telemetry for AI agents.
  * Version:           1.0.0
  * Requires at least: 6.2
