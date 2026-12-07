@@ -45,11 +45,8 @@ class Geo_LLMS_Sync_Manager {
 	 * Exécution de la maintenance automatique programmée (Cron).
 	 */
 	public static function run_scheduled_maintenance() {
-		// Synchroniser automatiquement les métriques de trafic Google Site Kit
-		Geo_LLMS_Telemetry::sync_sitekit_data();
 
 		// Rafraîchir le graphe des silos et la télémétrie
-		Geo_LLMS_Telemetry::build_and_save_manifest();
 
 		// Rafraîchir les fichiers llms.txt et llms-full.txt
 		Geo_LLMS_Generator::generate_and_save_all();
@@ -75,7 +72,7 @@ class Geo_LLMS_Sync_Manager {
 		}
 
 		// Vérifier le post_type
-		$supported = Geo_LLMS_Telemetry::get_supported_post_types();
+		$supported = Geo_LLMS_Storage::get_supported_post_types();
 		if ( ! in_array( $post->post_type, $supported, true ) ) {
 			return;
 		}
@@ -95,7 +92,7 @@ class Geo_LLMS_Sync_Manager {
 	 * @param WP_Post $post
 	 */
 	public static function on_transition_post_status( $new_status, $old_status, $post ) {
-		$supported = Geo_LLMS_Telemetry::get_supported_post_types();
+		$supported = Geo_LLMS_Storage::get_supported_post_types();
 		if ( ! in_array( $post->post_type, $supported, true ) ) {
 			return;
 		}
@@ -125,7 +122,7 @@ class Geo_LLMS_Sync_Manager {
 			return;
 		}
 
-		$supported = Geo_LLMS_Telemetry::get_supported_post_types();
+		$supported = Geo_LLMS_Storage::get_supported_post_types();
 		if ( in_array( $post->post_type, $supported, true ) ) {
 			Geo_LLMS_Storage::delete_post_markdown( $post );
 			self::purge_cache_for_post( $post );
@@ -192,7 +189,6 @@ class Geo_LLMS_Sync_Manager {
 		}
 
 		// Régénérer le manifeste
-		Geo_LLMS_Telemetry::build_and_save_manifest();
 
 		// Régénérer llms.txt et llms-full.txt
 		Geo_LLMS_Generator::generate_and_save_all();
@@ -222,6 +218,7 @@ class Geo_LLMS_Sync_Manager {
 	 */
 	private static function purge_litespeed_url( $url ) {
 		if ( has_action( 'litespeed_purge_url' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party LiteSpeed Cache public purge hook.
 			do_action( 'litespeed_purge_url', $url );
 		}
 	}

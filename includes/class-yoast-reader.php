@@ -41,6 +41,7 @@ class Geo_LLMS_Yoast_Reader {
 
 		global $wpdb;
 		$table  = self::get_table_name();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checking for optional third-party Yoast SEO table.
 		$found  = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
 		$exists = ( $found === $table );
 		return $exists;
@@ -148,6 +149,7 @@ class Geo_LLMS_Yoast_Reader {
 		if ( self::table_exists() ) {
 			global $wpdb;
 			$table       = self::get_table_name();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reading optional third-party Yoast SEO indexable table.
 			$noindex_val = $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT is_robots_noindex FROM %i WHERE object_type = 'post' AND object_id = %d LIMIT 1",
@@ -194,7 +196,7 @@ class Geo_LLMS_Yoast_Reader {
 			$placeholders = implode( ',', array_fill( 0, count( $post_ids ), '%d' ) );
 			$params       = array_merge( array( $table ), array_map( 'intval', $post_ids ) );
 
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Dynamic IN() placeholders built from %d array for third-party Yoast SEO table.
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT object_id, object_sub_type, primary_focus_keyword, primary_focus_keyword_score,
@@ -206,6 +208,7 @@ class Geo_LLMS_Yoast_Reader {
 				),
 				ARRAY_A
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 			if ( ! empty( $results ) ) {
 				foreach ( $results as $row ) {

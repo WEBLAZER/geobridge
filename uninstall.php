@@ -1,6 +1,6 @@
 <?php
 /**
- * Uninstall cleanup for GEO & LLMS.txt.
+ * Uninstall cleanup for GEOBridge.
  *
  * @package Geo_LLMS_Txt
  */
@@ -18,4 +18,3 @@ wp_clear_scheduled_hook( 'geo_llms_weekly_maintenance' );
 
 // Remove plugin options.
 delete_option( 'geo_llms_rewrite_version' );
-delete_option( 'ai_seo_site_performance' );

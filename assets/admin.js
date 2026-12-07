@@ -3,10 +3,7 @@
 
     $(document).ready(function() {
         var $btnSync     = $('#btn-start-sync');
-        var $btnSiteKit  = $('#btn-sync-sitekit');
         var $syncSpinner = $('#sync-spinner');
-        var $skSpinner   = $('#sitekit-spinner');
-        var $skResult    = $('#sitekit-result-msg');
         var $progressBox = $('#sync-progress-container');
         var $progressFill= $('#sync-progress-fill');
         var $progressTxt = $('#sync-progress-text');
@@ -76,71 +73,6 @@
 
             logConsole(geoLlmsData.i18n.startingBatch || 'Starting batch synchronization...');
             runBatch(0);
-        });
-
-        /* 2. Synchronisation Directe Site Kit */
-        $btnSiteKit.on('click', function(e) {
-            e.preventDefault();
-            if ($btnSiteKit.is(':disabled')) return;
-
-            $btnSiteKit.prop('disabled', true);
-            $skSpinner.addClass('is-active');
-            $skResult.text(geoLlmsData.i18n.fetchingSk || 'Fetching Search Console and GA4...').css('color', '#2271b1');
-
-            $.ajax({
-                url: geoLlmsData.ajaxUrl,
-                type: 'POST',
-                data: {
-                    action: 'geo_llms_sync_sitekit',
-                    nonce: geoLlmsData.nonce
-                },
-                success: function(res) {
-                    $skSpinner.removeClass('is-active');
-                    $btnSiteKit.prop('disabled', false);
-
-                    if (res.success) {
-                        $skResult.text(res.data.message).css('color', '#008a20');
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1500);
-                    } else {
-                        $skResult.text((res.data ? res.data.message : (geoLlmsData.i18n.unknownError || 'Unknown error.'))).css('color', '#d63638');
-                    }
-                },
-                error: function(xhr, status, error) {
-                    $skSpinner.removeClass('is-active');
-                    $btnSiteKit.prop('disabled', false);
-                    $skResult.text((geoLlmsData.i18n.networkError || 'NETWORK ERROR: ') + error).css('color', '#d63638');
-                }
-            });
-        });
-
-        /* 3. Filtre instantané sur le tableau des contenus */
-        var $searchInput = $('#geo-table-search');
-        var $rows        = $('#geo-contents-table tbody tr');
-        var $countBadge  = $('#visible-count');
-
-        $searchInput.on('input keyup search', function() {
-            var q = $.trim($(this).val()).toLowerCase();
-
-            if (!q) {
-                $rows.show();
-                $countBadge.text($rows.length);
-                return;
-            }
-
-            var visible = 0;
-            $rows.each(function() {
-                var searchData = $(this).attr('data-search') || '';
-                if (searchData.indexOf(q) !== -1) {
-                    $(this).show();
-                    visible++;
-                } else {
-                    $(this).hide();
-                }
-            });
-
-            $countBadge.text(visible);
         });
     });
 })(jQuery);

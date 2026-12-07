@@ -18,7 +18,7 @@ class Geo_LLMS_Generator {
 	 * @return array
 	 */
 	public static function generate_and_save_all() {
-		$post_types = Geo_LLMS_Telemetry::get_supported_post_types();
+		$post_types = Geo_LLMS_Storage::get_supported_post_types();
 
 		// Nettoyer les sous-dossiers vides ou de CPT exclus (ex: uncodeblock)
 		Geo_LLMS_Storage::cleanup_directories( $post_types );

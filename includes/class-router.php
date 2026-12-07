@@ -60,7 +60,7 @@ class Geo_LLMS_Router {
 			return;
 		}
 
-		$supported = Geo_LLMS_Telemetry::get_supported_post_types();
+		$supported = Geo_LLMS_Storage::get_supported_post_types();
 		if ( ! in_array( $post->post_type, $supported, true ) ) {
 			return;
 		}
@@ -76,37 +76,54 @@ class Geo_LLMS_Router {
 	}
 
 	/**
-	 * Déclare la règle de réécriture pour les URLs se terminant par .md (chemins simples ou hiérarchiques).
+	 * Déclare les règles de réécriture pour /llms.txt, /llms-full.txt et les URLs .md.
 	 */
 	public static function add_rewrite_rules() {
+		add_rewrite_rule(
+			'^llms\.txt/?$',
+			'index.php?geo_llms_file=llms',
+			'top'
+		);
+		add_rewrite_rule(
+			'^llms-full\.txt/?$',
+			'index.php?geo_llms_file=llms-full',
+			'top'
+		);
 		add_rewrite_rule(
 			'^(.+)\.md/?$',
 			'index.php?geo_md_slug=$matches[1]',
 			'top'
 		);
 
-		// Auto-flush unique lors du passage à la règle multi-segments
-		if ( '2' !== get_option( 'geo_llms_rewrite_version' ) ) {
+		// Auto-flush unique lors du passage aux règles llms.txt / llms-full.txt
+		if ( '3' !== get_option( 'geo_llms_rewrite_version' ) ) {
 			flush_rewrite_rules( false );
-			update_option( 'geo_llms_rewrite_version', '2' );
+			update_option( 'geo_llms_rewrite_version', '3' );
 		}
 	}
 
 	/**
-	 * Déclare la variable de requête personnalisée.
+	 * Déclare les variables de requête personnalisées.
 	 *
 	 * @param array $vars
 	 * @return array
 	 */
 	public static function add_query_vars( $vars ) {
+		$vars[] = 'geo_llms_file';
 		$vars[] = 'geo_md_slug';
 		return $vars;
 	}
 
 	/**
-	 * Traite la requête entrante (URL .md ou négociation de contenu Accept).
+	 * Traite la requête entrante (llms.txt, URL .md ou négociation de contenu Accept).
 	 */
 	public static function handle_request() {
+		$llms_file = get_query_var( 'geo_llms_file' );
+		if ( 'llms' === $llms_file || 'llms-full' === $llms_file ) {
+			self::serve_llms_file( $llms_file );
+			exit;
+		}
+
 		$md_slug = get_query_var( 'geo_md_slug' );
 
 		// Cas 1 : URL dédiée chemin.md
@@ -147,7 +164,7 @@ class Geo_LLMS_Router {
 	 */
 	private static function serve_post_by_path( $raw_path ) {
 		$path       = trim( (string) $raw_path, '/' );
-		$post_types = Geo_LLMS_Telemetry::get_supported_post_types();
+		$post_types = Geo_LLMS_Storage::get_supported_post_types();
 		$post       = null;
 
 		// 1. Résolution exacte via le permalien complet (évite toute collision de slug entre CPT)
@@ -187,10 +204,39 @@ class Geo_LLMS_Router {
 
 		// Vérifier si le contenu est indexable selon Yoast
 		if ( ! Geo_LLMS_Yoast_Reader::is_post_indexable( $post ) ) {
-			self::send_404( __( 'This content is set to noindex and has no public Markdown mirror.', 'geo-llms-txt' ) );
+			self::send_404( __( 'This content is set to noindex and has no public Markdown mirror.', 'geobridge' ) );
 		}
 
 		self::serve_post_markdown( $post );
+	}
+
+	/**
+	 * Sert /llms.txt ou /llms-full.txt depuis le dossier uploads du site.
+	 *
+	 * @param string $type 'llms' ou 'llms-full'.
+	 */
+	private static function serve_llms_file( $type ) {
+		$file_path = ( 'llms-full' === $type )
+			? Geo_LLMS_Storage::get_llms_full_txt_path()
+			: Geo_LLMS_Storage::get_llms_txt_path();
+
+		if ( ! file_exists( $file_path ) ) {
+			Geo_LLMS_Generator::generate_and_save_all();
+		}
+
+		$content = file_exists( $file_path ) ? file_get_contents( $file_path ) : '';
+		if ( empty( $content ) ) {
+			self::send_404( __( 'Requested llms file could not be generated.', 'geobridge' ) );
+		}
+
+		status_header( 200 );
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'X-Robots-Tag: noindex, follow, noarchive' );
+		header( 'Cache-Control: public, max-age=3600' );
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $content;
+		exit;
 	}
 
 	/**
@@ -223,7 +269,7 @@ class Geo_LLMS_Router {
 		// Si le fichier n'existe pas encore sur disque, le générer si indexable
 		if ( empty( $content ) ) {
 			if ( ! Geo_LLMS_Yoast_Reader::is_post_indexable( $post ) ) {
-				self::send_404( __( 'This content is set to noindex.', 'geo-llms-txt' ) );
+				self::send_404( __( 'This content is set to noindex.', 'geobridge' ) );
 			}
 
 			$seo_data   = Geo_LLMS_Yoast_Reader::get_post_seo_data( $post->ID );

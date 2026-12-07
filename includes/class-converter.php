@@ -41,6 +41,10 @@ class Geo_LLMS_Converter {
 			$body = self::html_to_clean_markdown( $raw_content );
 		}
 
+		// Nettoyer les glyphes d'icônes (Unicode Private Use Area) et compresser les lignes vides
+		$body = preg_replace( '/[\x{E000}-\x{F8FF}]/u', '', $body );
+		$body = preg_replace( '/\n{3,}/', "\n\n", trim( $body ) );
+
 		// 3. Calculer les statistiques sémantiques
 		$stats = self::analyze_content_stats( $body, $post );
 
@@ -54,7 +58,7 @@ class Geo_LLMS_Converter {
 			'date_modified'        => get_the_modified_date( 'c', $post ),
 			'post_type'            => $post->post_type,
 			'author'               => get_the_author_meta( 'display_name', $post->post_author ),
-			'focus_keyword'        => ! empty( $seo_meta['focus_keyword'] ) ? $seo_meta['focus_keyword'] : '',
+			'seo_title'            => ! empty( $seo_meta['title'] ) ? $seo_meta['title'] : '',
 			'meta_description'     => ! empty( $seo_meta['meta_description'] ) ? $seo_meta['meta_description'] : '',
 			'word_count'           => $stats['word_count'],
 			'reading_time_minutes' => ! empty( $seo_meta['reading_time'] ) ? (int) $seo_meta['reading_time'] : max( 1, (int) ceil( $stats['word_count'] / 200 ) ),

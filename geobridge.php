@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       GEO & LLMS.txt – Generative Engine Optimization, AI Search & Markdown
- * Plugin URI:        https://github.com/WEBLAZER/geo-llms-txt
- * Description:       Generative Engine Optimization (GEO) engine for WordPress. Generates standard llms.txt & llms-full.txt, serves semantic Markdown mirrors for AI search engines with anti-duplicate SEO protection, and provides real-time private telemetry for AI agents.
+ * Plugin Name:       GEOBridge – LLMs.txt, AI Search & Markdown
+ * Plugin URI:        https://github.com/WEBLAZER/geobridge
+ * Description:       Generative Engine Optimization (GEO) engine for WordPress. Generates standard llms.txt & llms-full.txt and serves semantic Markdown mirrors for AI search engines with anti-duplicate SEO protection.
  * Version:           1.0.0
  * Requires at least: 6.2
  * Requires PHP:      8.1
@@ -10,7 +10,7 @@
  * Author URI:        https://weblazer.fr
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       geo-llms-txt
+ * Text Domain:       geobridge
  * Domain Path:       /languages
  */
 
@@ -30,7 +30,6 @@ define( 'GEO_LLMS_URL', plugin_dir_url( __FILE__ ) );
 require_once GEO_LLMS_PATH . 'includes/class-storage.php';
 require_once GEO_LLMS_PATH . 'includes/class-converter.php';
 require_once GEO_LLMS_PATH . 'includes/class-yoast-reader.php';
-require_once GEO_LLMS_PATH . 'includes/class-telemetry.php';
 require_once GEO_LLMS_PATH . 'includes/class-llms-generator.php';
 require_once GEO_LLMS_PATH . 'includes/class-router.php';
 require_once GEO_LLMS_PATH . 'includes/class-sync-manager.php';

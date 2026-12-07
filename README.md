@@ -1,15 +1,14 @@
-# GEO & LLMS.txt
+# GEOBridge – LLMs.txt, AI Search & Markdown
 
-Generative Engine Optimization (GEO) engine for WordPress. Generates standard `/llms.txt` & `/llms-full.txt` files, serves semantic Markdown mirrors (`.md` & `Accept: text/markdown`) for AI search engines with anti-duplicate SEO headers, and provides private GEO telemetry (`site-context.json`).
+Generative Engine Optimization (GEO) engine for WordPress. Generates standard `/llms.txt` and `/llms-full.txt` files and serves semantic Markdown mirrors (`.md` and `Accept: text/markdown`) for AI search engines with anti-duplicate SEO headers.
 
 ## Features
 
-- **Standard `llms.txt` & `llms-full.txt`**: Follows the [llmstxt.org](https://llmstxt.org/) specification, automatically using the front page Yoast meta description, placing strategic CPTs in main sections and high-volume archives under `## Optional`.
-- **Full-path `.md` mirrors & `<link rel="alternate">`**: Serves clean Markdown mirrors matching each post permalink (plus `Accept: text/markdown` content negotiation).
-- **Zero Duplicate Content Risk**: Strict `X-Robots-Tag: noindex, follow, noarchive` and `Link: <canonical>; rel="canonical"` headers on all Markdown responses.
-- **Privacy & Legal Exclusions**: Automatically excludes WordPress privacy policy, WooCommerce utility pages, and `noindex` Yoast SEO items.
-- **Google Site Kit & Search Console Telemetry**: Tracks clicks, impressions, sessions, and pageviews inside `wp-admin` columns and `site-context.json`.
-- **WP-CLI & LiteSpeed Cache**: Built-in `wp geo sync` / `wp geo status` commands and automatic URL purge.
+- **Standard `llms.txt` & `llms-full.txt`**: Follows the [llmstxt.org](https://llmstxt.org/) specification. Stored safely in the site uploads directory (`wp_upload_dir()`) and served at `/llms.txt` and `/llms-full.txt` via WordPress rewrite rules and `template_redirect` (`Content-Type: text/plain; charset=utf-8`).
+- **Full-path `.md` mirrors & `<link rel="alternate">`**: Converts Gutenberg block layouts into clean Markdown files with YAML Frontmatter (`seo_title`, `meta_description`, `word_count`, `reading_time_minutes`) and supports `Accept: text/markdown` content negotiation.
+- **Zero Duplicate Content Risk**: Strict `X-Robots-Tag: noindex, follow, noarchive` and `Link: <canonical>; rel="canonical"` headers on responses so traditional search engines never penalize your rankings.
+- **Yoast SEO Compatibility**: Respects Yoast SEO `noindex` directives and excludes non-indexable items, WordPress privacy policy, and WooCommerce utility pages.
+- **WP-CLI & LiteSpeed Cache**: Built-in `wp geo sync` / `wp geo status` commands and automatic URL purge on content updates.
 
 ## Requirements
 

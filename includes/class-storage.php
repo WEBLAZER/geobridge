@@ -17,11 +17,6 @@ class Geo_LLMS_Storage {
 	const UPLOADS_SUBDIR = 'geo-markdown';
 
 	/**
-	 * Nom du fichier de contexte SEO / télémétrie pour les agents IA.
-	 */
-	const CONTEXT_FILE_NAME = 'site-context.json';
-
-	/**
 	 * Initialise et retourne l'instance WP_Filesystem.
 	 *
 	 * @return WP_Filesystem_Base|null
@@ -67,13 +62,6 @@ class Geo_LLMS_Storage {
 		$index_file = trailingslashit( $upload_dir ) . 'index.php';
 		if ( ! file_exists( $index_file ) ) {
 			self::write_file_safe( $index_file, "<?php\n// Silence is golden.\n" );
-		}
-
-		// Protéger le fichier de télémétrie JSON contre les accès HTTP directs
-		$htaccess_file    = trailingslashit( $upload_dir ) . '.htaccess';
-		$htaccess_content = "# Sécurisation de la télémétrie privée\n<Files \"*.json\">\n    Require all denied\n</Files>\n";
-		if ( ! file_exists( $htaccess_file ) ) {
-			self::write_file_safe( $htaccess_file, $htaccess_content );
 		}
 	}
 
@@ -197,81 +185,77 @@ class Geo_LLMS_Storage {
 	}
 
 	/**
-	 * Retourne le chemin du fichier de contexte / télémétrie privé (site-context.json).
-	 *
-	 * @return string
-	 */
-	public static function get_context_path() {
-		return trailingslashit( self::get_base_upload_dir() ) . self::CONTEXT_FILE_NAME;
-	}
-
-	/**
-	 * Alias de rétro-compatibilité pour get_context_path().
-	 *
-	 * @return string
-	 */
-	public static function get_manifest_path() {
-		return self::get_context_path();
-	}
-
-	/**
-	 * Écrit le fichier de contexte JSON de manière atomique.
-	 *
-	 * @param array $data
-	 * @return bool
-	 */
-	public static function save_context( $data ) {
-		$path     = self::get_context_path();
-		$tmp_path = $path . '.tmp';
-		$json     = wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-
-		if ( false === $json ) {
-			return false;
-		}
-
-		$fs = self::get_filesystem();
-		if ( $fs && self::write_file_safe( $tmp_path, $json ) ) {
-			return $fs->move( $tmp_path, $path, true );
-		}
-		return false;
-	}
-
-	/**
-	 * Alias de rétro-compatibilité pour save_context().
-	 *
-	 * @param array $data
-	 * @return bool
-	 */
-	public static function save_manifest( $data ) {
-		return self::save_context( $data );
-	}
-
-	/**
-	 * Retourne le chemin racine du fichier llms.txt.
+	 * Retourne le chemin du fichier llms.txt dans le dossier uploads du site.
 	 *
 	 * @return string
 	 */
 	public static function get_llms_txt_path() {
-		return trailingslashit( ABSPATH ) . 'llms.txt';
+		return trailingslashit( self::get_base_upload_dir() ) . 'llms.txt';
 	}
 
 	/**
-	 * Retourne le chemin racine du fichier llms-full.txt.
+	 * Retourne le chemin du fichier llms-full.txt dans le dossier uploads du site.
 	 *
 	 * @return string
 	 */
 	public static function get_llms_full_txt_path() {
-		return trailingslashit( ABSPATH ) . 'llms-full.txt';
+		return trailingslashit( self::get_base_upload_dir() ) . 'llms-full.txt';
 	}
 
 	/**
-	 * Sauvegarde un fichier à la racine (llms.txt ou llms-full.txt).
+	 * Sauvegarde un fichier généré (llms.txt ou llms-full.txt) dans le dossier uploads.
 	 *
 	 * @param string $file_path
 	 * @param string $content
 	 * @return bool
 	 */
 	public static function write_root_file( $file_path, $content ) {
+		$dir = dirname( $file_path );
+		if ( ! file_exists( $dir ) ) {
+			wp_mkdir_p( $dir );
+		}
 		return self::write_file_safe( $file_path, $content );
+	}
+
+	/**
+	 * Retourne les post types publics supportés par le plugin.
+	 *
+	 * @return array
+	 */
+	public static function get_supported_post_types() {
+		$args = array(
+			'public'   => true,
+			'_builtin' => false,
+		);
+		$custom_types = get_post_types( $args, 'names' );
+
+		$excluded = array(
+			'attachment',
+			'revision',
+			'nav_menu_item',
+			'custom_css',
+			'customize_changeset',
+			'oembed_cache',
+			'user_request',
+			'wp_block',
+			'wp_template',
+			'wp_template_part',
+			'wp_global_styles',
+			'wp_navigation',
+			'uncodeblock',
+			'vc_grid_item',
+			'elementor_library',
+			'et_pb_layout',
+			'wpcf7_contact_form',
+		);
+
+		$cpts = array();
+		foreach ( $custom_types as $cpt ) {
+			if ( ! in_array( $cpt, $excluded, true ) ) {
+				$cpts[] = $cpt;
+			}
+		}
+
+		return apply_filters( 'geo_llms_supported_post_types', array_merge( array( 'post', 'page' ), $cpts ) );
 	}
 }
