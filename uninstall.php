@@ -18,3 +18,5 @@ wp_clear_scheduled_hook( 'geo_llms_weekly_maintenance' );
 
 // Remove plugin options.
 delete_option( 'geo_llms_rewrite_version' );
+delete_option( 'geo_llms_enabled_post_types' );
+delete_option( 'geo_llms_ignore_yoast_noindex' );

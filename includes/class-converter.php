@@ -395,7 +395,7 @@ class Geo_LLMS_Converter {
 		// Remplacer les liens : <a href="url">texte</a> -> [texte](url)
 		$html = preg_replace_callback( '/<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is', function( $m ) {
 			$url  = $m[1];
-			$text = trim( wp_strip_all_tags( $m[2] ) );
+			$text = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m[2] ) ) );
 			return ! empty( $text ) ? '[' . $text . '](' . $url . ')' : '';
 		}, $html );
 

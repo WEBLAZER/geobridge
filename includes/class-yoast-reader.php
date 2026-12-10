@@ -124,6 +124,15 @@ class Geo_LLMS_Yoast_Reader {
 	}
 
 	/**
+	 * Indique si les règles noindex de Yoast SEO doivent être ignorées pour l'indexation GEO.
+	 *
+	 * @return bool
+	 */
+	public static function should_ignore_yoast_noindex() {
+		return (bool) get_option( 'geo_llms_ignore_yoast_noindex', false );
+	}
+
+	/**
 	 * Vérifie si un post est indexable selon les critères de Yoast SEO.
 	 *
 	 * @param WP_Post|int $post
@@ -138,6 +147,10 @@ class Geo_LLMS_Yoast_Reader {
 		// 0. Exclure les pages légales et utilitaires e-commerce du GEO / Markdown
 		if ( apply_filters( 'geo_llms_exclude_legal_pages', true ) && self::is_legal_or_utility_page( $post ) ) {
 			return false;
+		}
+
+		if ( self::should_ignore_yoast_noindex() ) {
+			return true;
 		}
 
 		// 1. Vérification au niveau du type de contenu global

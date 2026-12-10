@@ -581,6 +581,128 @@ td.column-geo_markdown {
     text-align: center;
 }
 
+/* 6b. Sélection des Custom Post Types */
+.geo-settings-card {
+    margin-top: 24px;
+}
+
+.geo-settings-card h2 {
+    margin: 0 0 6px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1d2327;
+}
+
+.geo-settings-card .description {
+    margin: 0 0 18px 0;
+    color: #646970;
+}
+
+.geo-post-types-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.geo-post-type-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.geo-post-type-option:hover {
+    border-color: #2271b1;
+    background: #f0f6fc;
+}
+
+.geo-post-type-option input[type="checkbox"] {
+    margin: 0;
+}
+
+.geo-post-type-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.geo-post-type-label strong {
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.geo-post-type-label code {
+    font-size: 11px;
+    color: #646970;
+    background: transparent;
+    padding: 0;
+}
+
+.geo-settings-card .submit {
+    margin: 0;
+    padding: 0;
+}
+
+.geo-post-type-option.is-yoast-noindex {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: #f0f0f1;
+}
+
+.geo-post-type-option.is-yoast-noindex:hover {
+    border-color: #dcdcde;
+    background: #f0f0f1;
+}
+
+.geo-yoast-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #8f6b00;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.geo-bypass-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 20px 0;
+    padding: 14px 16px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.geo-bypass-option input[type="checkbox"] {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.geo-bypass-option > span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.geo-bypass-hint {
+    font-size: 12px;
+    color: #646970;
+    line-height: 1.4;
+}
+
 /* 7. Responsive Media Queries */
 @media screen and (max-width: 1020px) {
     .geo-llms-grid {

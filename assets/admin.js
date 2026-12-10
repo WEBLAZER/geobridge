@@ -74,5 +74,21 @@
             logConsole(geoLlmsData.i18n.startingBatch || 'Starting batch synchronization...');
             runBatch(0);
         });
+
+        /* 2. Déverrouillage dynamique des CPT marqués Yoast noindex */
+        $(document).on('change', '#geo-ignore-yoast-noindex', function() {
+            var ignoreYoast = $(this).is(':checked');
+            $('label.geo-post-type-option[data-yoast-noindex="1"]').each(function() {
+                var $label = $(this);
+                var $input = $label.find('input[type="checkbox"]');
+                if (ignoreYoast) {
+                    $label.removeClass('is-yoast-noindex');
+                    $input.prop('disabled', false).removeAttr('disabled');
+                } else {
+                    $label.addClass('is-yoast-noindex');
+                    $input.prop('checked', false).prop('disabled', true);
+                }
+            });
+        });
     });
 })(jQuery);

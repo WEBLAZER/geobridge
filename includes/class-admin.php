@@ -19,6 +19,92 @@ class Geo_LLMS_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_geo_llms_batch_sync', array( __CLASS__, 'ajax_batch_sync' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_admin_columns' ) );
+		add_action( 'admin_post_geo_llms_save_settings', array( __CLASS__, 'handle_save_settings' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'render_onboarding_notice' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( GEO_LLMS_FILE ), array( __CLASS__, 'add_plugin_action_links' ) );
+	}
+
+	/**
+	 * Ajoute un lien Settings dans la liste des extensions.
+	 *
+	 * @param array $links
+	 * @return array
+	 */
+	public static function add_plugin_action_links( $links ) {
+		$settings_link = sprintf(
+			'<a href="%s">%s</a>',
+			esc_url( admin_url( 'tools.php?page=geobridge' ) ),
+			esc_html__( 'Settings', 'geobridge' )
+		);
+		array_unshift( $links, $settings_link );
+		return $links;
+	}
+
+	/**
+	 * Affiche une notification d'onboarding tant que llms.txt n'a pas encore été généré.
+	 */
+	public static function render_onboarding_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && 'tools_page_geobridge' === $screen->id ) {
+			return;
+		}
+
+		if ( file_exists( Geo_LLMS_Storage::get_llms_txt_path() ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info is-dismissible">
+			<p>
+				<strong>GEOBridge:</strong>
+				<?php esc_html_e( 'Select which post types to index and run the initial synchronization to generate your llms.txt.', 'geobridge' ); ?>
+				<a href="<?php echo esc_url( admin_url( 'tools.php?page=geobridge' ) ); ?>" class="button button-primary button-small" style="margin-left: 8px; vertical-align: baseline;">
+					<?php esc_html_e( 'Configure & Sync', 'geobridge' ); ?>
+				</a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Enregistre les paramètres des types de contenus indexés.
+	 */
+	public static function handle_save_settings() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Permission denied.', 'geobridge' ) );
+		}
+
+		check_admin_referer( 'geo_llms_save_settings', 'geo_llms_settings_nonce' );
+
+		$available = array_keys( Geo_LLMS_Storage::get_available_post_types() );
+		$raw_types = isset( $_POST['geo_llms_post_types'] ) && is_array( $_POST['geo_llms_post_types'] )
+			? array_map( 'sanitize_key', wp_unslash( $_POST['geo_llms_post_types'] ) )
+			: array();
+
+		$enabled = array_values( array_intersect( $available, $raw_types ) );
+
+		$ignore_yoast = isset( $_POST['geo_llms_ignore_yoast_noindex'] ) ? 1 : 0;
+
+		update_option( 'geo_llms_enabled_post_types', $enabled );
+		update_option( 'geo_llms_ignore_yoast_noindex', $ignore_yoast );
+
+		$supported = Geo_LLMS_Storage::get_supported_post_types();
+		Geo_LLMS_Storage::cleanup_directories( $supported );
+		Geo_LLMS_Generator::generate_and_save_all();
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => 'geobridge',
+					'settings-updated' => '1',
+				),
+				admin_url( 'tools.php' )
+			)
+		);
+		exit;
 	}
 
 	/**
@@ -188,6 +274,15 @@ class Geo_LLMS_Admin {
 				</div>
 			</header>
 
+			<?php
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+			if ( isset( $_GET['settings-updated'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) ) :
+				?>
+				<div class="notice notice-success is-dismissible">
+					<p><?php esc_html_e( 'Indexed post types saved and llms.txt regenerated.', 'geobridge' ); ?></p>
+				</div>
+			<?php endif; ?>
+
 			<?php settings_errors( 'geo_llms_notices' ); ?>
 
 			<!-- Grille des KPIs (4 colonnes équilibrées) -->
@@ -270,6 +365,60 @@ class Geo_LLMS_Admin {
 
 				<div id="sync-console" class="geo-console" style="display:none;"></div>
 			</div>
+
+			<!-- Sélection des Custom Post Types -->
+			<div class="geo-card geo-settings-card">
+				<h2><?php esc_html_e( 'Indexed Post Types', 'geobridge' ); ?></h2>
+				<p class="description"><?php esc_html_e( 'Select which public post types are included in llms.txt, llms-full.txt, and Markdown mirrors.', 'geobridge' ); ?></p>
+
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="geo-settings-form">
+					<input type="hidden" name="action" value="geo_llms_save_settings" />
+					<?php wp_nonce_field( 'geo_llms_save_settings', 'geo_llms_settings_nonce' ); ?>
+					<?php $ignore_yoast = Geo_LLMS_Yoast_Reader::should_ignore_yoast_noindex(); ?>
+
+					<label class="geo-bypass-option">
+						<input type="checkbox" id="geo-ignore-yoast-noindex" name="geo_llms_ignore_yoast_noindex" value="1" <?php checked( $ignore_yoast ); ?> />
+						<span>
+							<strong><?php esc_html_e( 'Ignore Yoast SEO noindex rules', 'geobridge' ); ?></strong>
+							<span class="geo-bypass-hint"><?php esc_html_e( 'Allows indexing post types and posts marked as noindex in Yoast SEO.', 'geobridge' ); ?></span>
+						</span>
+					</label>
+
+					<div class="geo-post-types-grid">
+						<?php
+						$available_post_types = Geo_LLMS_Storage::get_available_post_types();
+						foreach ( $available_post_types as $pt_slug => $pt_obj ) :
+							$is_yoast_noindex = Geo_LLMS_Yoast_Reader::is_post_type_noindex( $pt_slug );
+							$is_locked        = $is_yoast_noindex && ! $ignore_yoast;
+							$is_checked       = ! $is_locked && in_array( $pt_slug, $post_types, true );
+							?>
+							<label class="geo-post-type-option <?php echo $is_locked ? 'is-yoast-noindex' : ''; ?>" <?php echo $is_yoast_noindex ? 'data-yoast-noindex="1"' : ''; ?>>
+								<input type="checkbox"
+									name="geo_llms_post_types[]"
+									value="<?php echo esc_attr( $pt_slug ); ?>"
+									<?php checked( $is_checked ); ?>
+									<?php disabled( $is_locked ); ?>
+									<?php echo $is_yoast_noindex ? 'data-yoast-noindex="1"' : ''; ?> />
+								<span class="geo-post-type-label">
+									<strong>
+										<?php echo esc_html( $pt_obj->labels->name ); ?>
+										<?php if ( $is_yoast_noindex ) : ?>
+											<span class="geo-yoast-badge"><?php esc_html_e( 'Yoast noindex', 'geobridge' ); ?></span>
+										<?php endif; ?>
+									</strong>
+									<code><?php echo esc_html( $pt_slug ); ?></code>
+								</span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+
+					<p class="submit">
+						<button type="submit" class="button button-secondary">
+							<?php esc_html_e( 'Save Post Types', 'geobridge' ); ?>
+						</button>
+					</p>
+				</form>
+			</div>
 		</div>
 		<?php
 	}
@@ -288,6 +437,19 @@ class Geo_LLMS_Admin {
 		$limit  = 15;
 
 		$post_types = Geo_LLMS_Storage::get_supported_post_types();
+
+		if ( empty( $post_types ) ) {
+			Geo_LLMS_Storage::cleanup_directories( array() );
+			Geo_LLMS_Generator::generate_and_save_all();
+
+			wp_send_json_success( array(
+				'completed' => true,
+				'processed' => 0,
+				'total'     => 0,
+				'percent'   => 100,
+				'message'   => __( 'No post types selected. llms.txt regenerated.', 'geobridge' ),
+			) );
+		}
 
 		// Récupérer tous les posts publiés
 		$all_posts = get_posts( array(

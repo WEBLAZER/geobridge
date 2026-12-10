@@ -167,6 +167,10 @@ class Geo_LLMS_Router {
 		$post_types = Geo_LLMS_Storage::get_supported_post_types();
 		$post       = null;
 
+		if ( empty( $post_types ) ) {
+			self::send_404( sprintf( "No Markdown content found for '%s'.", esc_html( $path ) ) );
+		}
+
 		// 1. Résolution exacte via le permalien complet (évite toute collision de slug entre CPT)
 		$candidate_urls = array(
 			home_url( '/' . $path . '/' ),

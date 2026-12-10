@@ -1,0 +1,20 @@
+name: Update WordPress.org Assets & Readme
+
+on:
+  workflow_dispatch:
+
+jobs:
+  assets:
+    name: Sync .wordpress-org assets and readme.txt to SVN
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: WordPress Plugin Asset/Readme Update
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SLUG: geobridge
+          ASSETS_DIR: .wordpress-org

@@ -3,7 +3,7 @@
  * Plugin Name:       GEOBridge – LLMs.txt, AI Search & Markdown
  * Plugin URI:        https://github.com/WEBLAZER/geobridge
  * Description:       Generative Engine Optimization (GEO) engine for WordPress. Generates standard llms.txt & llms-full.txt and serves semantic Markdown mirrors for AI search engines with anti-duplicate SEO protection.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.2
  * Requires PHP:      8.1
  * Author:            Arthur Ballan (WEB LAZER)
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define Constants
-define( 'GEO_LLMS_VERSION', '1.0.0' );
+define( 'GEO_LLMS_VERSION', '1.1.0' );
 define( 'GEO_LLMS_FILE', __FILE__ );
 define( 'GEO_LLMS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'GEO_LLMS_URL', plugin_dir_url( __FILE__ ) );

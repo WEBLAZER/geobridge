@@ -4,7 +4,7 @@ Tags: llms.txt, geo, generative engine optimization, markdown, ai search
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,12 +36,19 @@ Generates llms.txt & llms-full.txt and serves clean Markdown mirrors for AI sear
 No. Every Markdown file and stream served by this plugin includes strict `X-Robots-Tag: noindex, follow, noarchive` headers and canonical links pointing back to your public HTML page. Google will never index your Markdown files as duplicate content.
 
 = Does it support custom post types? =
-Yes. By default, it supports Pages, Posts, and Custom Post Types like Portfolio/Realisations. You can customize supported post types using the `geo_llms_supported_post_types` filter.
+Yes. By default, it supports Pages, Posts, and public Custom Post Types. You can choose which post types to index directly from **Tools > GEOBridge** (with an option to ignore Yoast SEO `noindex` rules if needed) or via the `geo_llms_supported_post_types` filter.
 
 = Is it compatible with Yoast SEO? =
 Yes. It automatically respects Yoast SEO `noindex` directives (excluding non-indexable pages from `llms.txt` and Markdown mirrors) and pulls your SEO titles and meta descriptions into the YAML Frontmatter.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added Custom Post Type selection UI in Tools > GEOBridge.
+* Added an option to ignore Yoast SEO noindex rules when indexing post types and posts for AI engines.
+* Added an onboarding admin notice and a direct Settings link in the Plugins list.
+* Renamed the uploads storage subdirectory to `uploads/geobridge/`.
+* Fixed multiline whitespace inside converted Markdown links.
 
 = 1.0.0 =
 * Initial release.

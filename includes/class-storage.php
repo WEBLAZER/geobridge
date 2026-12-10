@@ -14,7 +14,7 @@ class Geo_LLMS_Storage {
 	/**
 	 * Nom du sous-dossier d'uploads pour les fichiers Markdown.
 	 */
-	const UPLOADS_SUBDIR = 'geo-markdown';
+	const UPLOADS_SUBDIR = 'geobridge';
 
 	/**
 	 * Initialise et retourne l'instance WP_Filesystem.
@@ -138,11 +138,11 @@ class Geo_LLMS_Storage {
 	}
 
 	/**
-	 * Nettoie les sous-dossiers vides ou appartenant à des CPT non supportés dans geo-markdown/.
+	 * Nettoie les sous-dossiers vides ou appartenant à des CPT non supportés dans geobridge/.
 	 *
-	 * @param array $supported_post_types
+	 * @param array|null $supported_post_types
 	 */
-	public static function cleanup_directories( $supported_post_types = array() ) {
+	public static function cleanup_directories( $supported_post_types = null ) {
 		$base_dir = self::get_base_upload_dir();
 		if ( ! is_dir( $base_dir ) ) {
 			return;
@@ -164,7 +164,7 @@ class Geo_LLMS_Storage {
 				continue;
 			}
 
-			$is_unsupported = ! empty( $supported_post_types ) && ! in_array( $entry, $supported_post_types, true );
+			$is_unsupported = is_array( $supported_post_types ) && ! in_array( $entry, $supported_post_types, true );
 			$files          = array_diff( scandir( $sub_dir ), array( '.', '..' ) );
 
 			// Si le CPT n'est plus supporté, supprimer ses éventuels anciens .md puis le dossier
@@ -218,17 +218,11 @@ class Geo_LLMS_Storage {
 	}
 
 	/**
-	 * Retourne les post types publics supportés par le plugin.
+	 * Retourne tous les post types publics éligibles (built-in + CPT).
 	 *
-	 * @return array
+	 * @return array<string, WP_Post_Type>
 	 */
-	public static function get_supported_post_types() {
-		$args = array(
-			'public'   => true,
-			'_builtin' => false,
-		);
-		$custom_types = get_post_types( $args, 'names' );
-
+	public static function get_available_post_types() {
 		$excluded = array(
 			'attachment',
 			'revision',
@@ -249,13 +243,46 @@ class Geo_LLMS_Storage {
 			'wpcf7_contact_form',
 		);
 
-		$cpts = array();
-		foreach ( $custom_types as $cpt ) {
-			if ( ! in_array( $cpt, $excluded, true ) ) {
-				$cpts[] = $cpt;
+		$available = array();
+		foreach ( array( 'post', 'page' ) as $builtin ) {
+			$obj = get_post_type_object( $builtin );
+			if ( $obj ) {
+				$available[ $builtin ] = $obj;
 			}
 		}
 
-		return apply_filters( 'geo_llms_supported_post_types', array_merge( array( 'post', 'page' ), $cpts ) );
+		$custom_types = get_post_types(
+			array(
+				'public'   => true,
+				'_builtin' => false,
+			),
+			'objects'
+		);
+
+		foreach ( $custom_types as $slug => $obj ) {
+			if ( ! in_array( $slug, $excluded, true ) ) {
+				$available[ $slug ] = $obj;
+			}
+		}
+
+		return $available;
+	}
+
+	/**
+	 * Retourne les post types publics supportés par le plugin.
+	 *
+	 * @return array
+	 */
+	public static function get_supported_post_types() {
+		$available = array_keys( self::get_available_post_types() );
+		$saved     = get_option( 'geo_llms_enabled_post_types', null );
+
+		if ( is_array( $saved ) ) {
+			$enabled = array_values( array_intersect( $available, $saved ) );
+		} else {
+			$enabled = $available;
+		}
+
+		return apply_filters( 'geo_llms_supported_post_types', $enabled );
 	}
 }
