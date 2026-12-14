@@ -203,19 +203,32 @@ class Geo_LLMS_Generator {
 		$url   = Geo_LLMS_Router::get_markdown_url( $post );
 		$desc  = '';
 
+		$badge = '';
+		if ( 'product' === $post->post_type && class_exists( 'Geo_LLMS_WooCommerce_Reader' ) ) {
+			$badge = Geo_LLMS_WooCommerce_Reader::get_llms_summary_badge( $post );
+		}
+
+		$prefix_title = '' !== $badge ? sprintf( '- [%s](%s) [%s]', $title, $url, $badge ) : sprintf( '- [%s](%s)', $title, $url );
+
 		if ( isset( $seo_map[ $post->ID ]['meta_description'] ) && ! empty( $seo_map[ $post->ID ]['meta_description'] ) ) {
-			$desc = trim( $seo_map[ $post->ID ]['meta_description'] );
-		} elseif ( ! empty( $post->post_excerpt ) ) {
+			$candidate      = preg_replace( '/\s+/', ' ', str_replace( array( "\n", "\r" ), ' ', trim( $seo_map[ $post->ID ]['meta_description'] ) ) );
+			$candidate_hash = md5( mb_strtolower( $candidate ) );
+			if ( ! isset( $seen_desc[ $candidate_hash ] ) ) {
+				$desc = $candidate;
+			}
+		}
+
+		if ( '' === $desc && ! empty( $post->post_excerpt ) ) {
 			$desc = trim( wp_strip_all_tags( $post->post_excerpt ) );
 		}
 
 		if ( ! empty( $desc ) ) {
-			$desc = preg_replace( '/\s+/', ' ', str_replace( array( "\n", "\r" ), ' ', $desc ) );
+			$desc      = preg_replace( '/\s+/', ' ', str_replace( array( "\n", "\r" ), ' ', $desc ) );
 			$desc_hash = md5( mb_strtolower( $desc ) );
 
 			// Éviter de répéter à l'identique une meta description dupliquée en masse
 			if ( isset( $seen_desc[ $desc_hash ] ) ) {
-				return sprintf( '- [%s](%s)', $title, $url );
+				return $prefix_title;
 			}
 			$seen_desc[ $desc_hash ] = true;
 
@@ -223,10 +236,10 @@ class Geo_LLMS_Generator {
 				$desc = rtrim( mb_substr( $desc, 0, 177 ) ) . '...';
 			}
 
-			return sprintf( '- [%s](%s): %s', $title, $url, $desc );
+			return sprintf( '%s: %s', $prefix_title, $desc );
 		}
 
-		return sprintf( '- [%s](%s)', $title, $url );
+		return $prefix_title;
 	}
 
 	/**

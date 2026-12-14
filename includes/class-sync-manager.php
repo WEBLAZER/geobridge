@@ -34,6 +34,11 @@ class Geo_LLMS_Sync_Manager {
 		// Hook sur l'arrêt pour rafraîchir llms.txt et la télémétrie une seule fois en fin de requête
 		add_action( 'shutdown', array( __CLASS__, 'process_deferred_refresh' ) );
 
+		// Hooks WooCommerce (stock et mise à jour produit sans passer uniquement par save_post)
+		add_action( 'woocommerce_update_product', array( __CLASS__, 'on_woocommerce_product_change' ), 20, 1 );
+		add_action( 'woocommerce_product_set_stock', array( __CLASS__, 'on_woocommerce_stock_change' ), 20, 1 );
+		add_action( 'woocommerce_variation_set_stock', array( __CLASS__, 'on_woocommerce_stock_change' ), 20, 1 );
+
 		// Cron récurrent automatique (hebdomadaire)
 		add_action( 'geo_llms_weekly_maintenance', array( __CLASS__, 'run_scheduled_maintenance' ) );
 		if ( ! wp_next_scheduled( 'geo_llms_weekly_maintenance' ) ) {
@@ -151,7 +156,12 @@ class Geo_LLMS_Sync_Manager {
 			return false;
 		}
 
-		$content_hash = md5( $post->post_content . $post->post_title . $post->post_modified );
+		$extra_hash = '';
+		if ( 'product' === $post->post_type && class_exists( 'Geo_LLMS_WooCommerce_Reader' ) ) {
+			$extra_hash = Geo_LLMS_WooCommerce_Reader::get_product_hash( $post->ID );
+		}
+
+		$content_hash = md5( $post->post_content . $post->post_excerpt . $post->post_title . $post->post_modified . $extra_hash );
 		$stored_hash  = get_post_meta( $post->ID, '_geo_markdown_hash', true );
 
 		if ( ! $force && $stored_hash === $content_hash && file_exists( Geo_LLMS_Storage::get_post_markdown_path( $post ) ) ) {
@@ -171,6 +181,38 @@ class Geo_LLMS_Sync_Manager {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Déclenché lors d'une mise à jour produit WooCommerce (prix, stock, attributs...).
+	 *
+	 * @param int $product_id
+	 */
+	public static function on_woocommerce_product_change( $product_id ) {
+		$post = get_post( $product_id );
+		if ( ! $post || 'product' !== $post->post_type || 'publish' !== $post->post_status ) {
+			return;
+		}
+		if ( ! in_array( 'product', Geo_LLMS_Storage::get_supported_post_types(), true ) ) {
+			return;
+		}
+		self::sync_single_post( $post );
+		self::schedule_deferred_refresh();
+	}
+
+	/**
+	 * Déclenché lors d'un changement de stock (produit simple ou variation).
+	 *
+	 * @param WC_Product $product
+	 */
+	public static function on_woocommerce_stock_change( $product ) {
+		if ( ! ( $product instanceof WC_Product ) ) {
+			return;
+		}
+		$product_id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
+		if ( $product_id ) {
+			self::on_woocommerce_product_change( $product_id );
+		}
 	}
 
 	/**

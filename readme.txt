@@ -4,7 +4,7 @@ Tags: llms.txt, geo, generative engine optimization, markdown, ai search
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,12 @@ Yes. By default, it supports Pages, Posts, and public Custom Post Types. You can
 Yes. It automatically respects Yoast SEO `noindex` directives (excluding non-indexable pages from `llms.txt` and Markdown mirrors) and pulls your SEO titles and meta descriptions into the YAML Frontmatter.
 
 == Changelog ==
+
+= 1.2.0 =
+* Added full WooCommerce product support: exports short description, regular/sale/variable prices, currency, stock status and quantity, SKU, product brands (`product_brand` and third-party brand taxonomies), categories, tags, attributes, main image, gallery images, and ratings into YAML Frontmatter and structured Markdown sections.
+* Added real-time WooCommerce sync hooks (`woocommerce_update_product`, `woocommerce_product_set_stock`, `woocommerce_variation_set_stock`) and product metadata hashing.
+* Enriched `llms.txt` product entries with price & stock badges and automatic fallback to product short description when SEO meta descriptions are duplicated.
+* Added universal Page Builder & Classic Editor HTML-to-Markdown fallback (WPBakery/Uncode, Elementor, Divi, shortcodes) when a post does not use Gutenberg blocks.
 
 = 1.1.0 =
 * Added Custom Post Type selection UI in Tools > GEOBridge.

@@ -19,31 +19,38 @@ class Geo_LLMS_Converter {
 	 * @return array Contient 'markdown', 'raw_body', 'frontmatter', et 'stats'.
 	 */
 	public static function convert_post_to_markdown( $post, $seo_meta = array() ) {
-		// 1. Extraire les blocs Gutenberg ou le contenu brut
+		// 1. Extraire les blocs Gutenberg ou basculer sur le rendu HTML pour les page builders / éditeur classique
 		$raw_content = $post->post_content;
-		$blocks      = parse_blocks( $raw_content );
+		$body        = '';
 
-		// 2. Traiter les blocs et construire le corps Markdown
-		$body_parts = array();
-		if ( ! empty( $blocks ) ) {
-			foreach ( $blocks as $block ) {
-				$rendered = self::render_block_to_markdown( $block );
-				if ( '' !== trim( $rendered ) ) {
-					$body_parts[] = trim( $rendered );
+		if ( has_blocks( $raw_content ) ) {
+			$blocks     = parse_blocks( $raw_content );
+			$body_parts = array();
+			if ( ! empty( $blocks ) ) {
+				foreach ( $blocks as $block ) {
+					$rendered = self::render_block_to_markdown( $block );
+					if ( '' !== trim( $rendered ) ) {
+						$body_parts[] = trim( $rendered );
+					}
 				}
 			}
-		}
-
-		$body = implode( "\n\n", $body_parts );
-
-		// Fallback si aucun bloc parsable (ex: ancien contenu classique)
-		if ( empty( trim( $body ) ) && ! empty( trim( $raw_content ) ) ) {
-			$body = self::html_to_clean_markdown( $raw_content );
+			$body = implode( "\n\n", $body_parts );
+		} elseif ( ! empty( trim( $raw_content ) ) ) {
+			$body = self::render_page_builder_to_markdown( $post );
 		}
 
 		// Nettoyer les glyphes d'icônes (Unicode Private Use Area) et compresser les lignes vides
 		$body = preg_replace( '/[\x{E000}-\x{F8FF}]/u', '', $body );
 		$body = preg_replace( '/\n{3,}/', "\n\n", trim( $body ) );
+
+		// 2 bis. Enrichissement spécifique WooCommerce (short_description, prix, stock, marque, image, attributs)
+		$wc_data = array();
+		if ( 'product' === $post->post_type && class_exists( 'Geo_LLMS_WooCommerce_Reader' ) ) {
+			$wc_data = Geo_LLMS_WooCommerce_Reader::get_product_data( $post );
+			if ( ! empty( $wc_data ) ) {
+				$body = Geo_LLMS_WooCommerce_Reader::build_product_markdown_body( $wc_data, $body );
+			}
+		}
 
 		// 3. Calculer les statistiques sémantiques
 		$stats = self::analyze_content_stats( $body, $post );
@@ -63,6 +70,10 @@ class Geo_LLMS_Converter {
 			'word_count'           => $stats['word_count'],
 			'reading_time_minutes' => ! empty( $seo_meta['reading_time'] ) ? (int) $seo_meta['reading_time'] : max( 1, (int) ceil( $stats['word_count'] / 200 ) ),
 		);
+
+		if ( ! empty( $wc_data ) && class_exists( 'Geo_LLMS_WooCommerce_Reader' ) ) {
+			$frontmatter_data = array_merge( $frontmatter_data, Geo_LLMS_WooCommerce_Reader::get_frontmatter_fields( $wc_data ) );
+		}
 
 		$yaml = self::build_yaml_frontmatter( $frontmatter_data );
 
@@ -382,6 +393,249 @@ class Geo_LLMS_Converter {
 	}
 
 	/**
+	 * Rend le contenu d'un page builder (WPBakery/Uncode, Elementor, Divi, éditeur classique...)
+	 * en HTML puis le convertit en Markdown sémantique propre.
+	 *
+	 * @param WP_Post $post
+	 * @return string
+	 */
+	private static function render_page_builder_to_markdown( $post ) {
+		$prev_post       = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		$GLOBALS['post'] = $post;
+		setup_postdata( $post );
+
+		$html = '';
+
+		// Support natif Elementor si le document est construit avec Elementor
+		if ( class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->documents ) ) {
+			$document = \Elementor\Plugin::$instance->documents->get( $post->ID );
+			if ( $document && $document->is_built_with_elementor() && isset( \Elementor\Plugin::$instance->frontend ) ) {
+				$html = \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $post->ID );
+			}
+		}
+
+		// WPBakery / Uncode / Divi / Shortcodes / Éditeur classique
+		if ( '' === trim( (string) $html ) ) {
+			if ( class_exists( 'WPBMap' ) && method_exists( 'WPBMap', 'addAllMappedShortcodes' ) ) {
+				WPBMap::addAllMappedShortcodes();
+			}
+			$html = apply_filters( 'the_content', $post->post_content );
+		}
+
+		if ( $prev_post ) {
+			$GLOBALS['post'] = $prev_post;
+			setup_postdata( $prev_post );
+		} else {
+			unset( $GLOBALS['post'] );
+			wp_reset_postdata();
+		}
+
+		if ( '' === trim( (string) $html ) ) {
+			return '';
+		}
+
+		return self::rendered_html_to_markdown( $html );
+	}
+
+	/**
+	 * Convertit un bloc HTML complet rendu par un page builder en Markdown structuré.
+	 *
+	 * @param string $html
+	 * @return string
+	 */
+	public static function rendered_html_to_markdown( $html ) {
+		if ( empty( trim( $html ) ) ) {
+			return '';
+		}
+
+		$dom = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$dom->loadHTML( '<?xml encoding="utf-8" ?><div id="geobridge-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
+		libxml_clear_errors();
+
+		$xpath = new DOMXPath( $dom );
+
+		// Supprimer les balises non sémantiques et éléments d'interface pure
+		$remove_queries = array(
+			'//script',
+			'//style',
+			'//noscript',
+			'//svg',
+			'//form',
+			'//button',
+			'//input',
+			'//select',
+			'//textarea',
+			'//*[contains(concat(" ", normalize-space(@class), " "), " screen-reader-text ")]',
+			'//*[contains(concat(" ", normalize-space(@class), " "), " uncode-ajax-filter ")]',
+			'//*[contains(concat(" ", normalize-space(@class), " "), " ajax-filters-wrapper ")]',
+			'//*[contains(concat(" ", normalize-space(@class), " "), " filter-actions ")]',
+			'//*[contains(concat(" ", normalize-space(@class), " "), " added_to_cart ")]',
+		);
+
+		foreach ( $remove_queries as $query ) {
+			$nodes = $xpath->query( $query );
+			if ( $nodes ) {
+				foreach ( $nodes as $node ) {
+					if ( $node->parentNode ) {
+						$node->parentNode->removeChild( $node );
+					}
+				}
+			}
+		}
+
+		$root = $dom->getElementById( 'geobridge-root' );
+		if ( ! $root ) {
+			return self::html_to_clean_markdown( $html );
+		}
+
+		$chunks = array();
+		self::collect_dom_markdown( $root, $dom, $chunks );
+
+		$markdown = implode( "\n\n", array_filter( array_map( 'trim', $chunks ) ) );
+		$markdown = preg_replace( '/\n{3,}/', "\n\n", $markdown );
+
+		return trim( $markdown );
+	}
+
+	/**
+	 * Parcourt récursivement le DOM pour extraire les blocs sémantiques en Markdown.
+	 *
+	 * @param DOMNode     $node
+	 * @param DOMDocument $dom
+	 * @param array       $chunks
+	 */
+	private static function collect_dom_markdown( $node, $dom, &$chunks ) {
+		foreach ( $node->childNodes as $child ) {
+			if ( XML_TEXT_NODE === $child->nodeType ) {
+				$text = trim( preg_replace( '/\s+/', ' ', $child->nodeValue ) );
+				if ( '' !== $text ) {
+					$chunks[] = $text;
+				}
+				continue;
+			}
+
+			if ( XML_ELEMENT_NODE !== $child->nodeType ) {
+				continue;
+			}
+
+			$tag = strtolower( $child->nodeName );
+
+			if ( preg_match( '/^h([1-6])$/', $tag, $m ) ) {
+				$text = trim( preg_replace( '/\s+/', ' ', $child->textContent ) );
+				$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				if ( '' !== $text ) {
+					$chunks[] = str_repeat( '#', (int) $m[1] ) . ' ' . $text;
+				}
+				continue;
+			}
+
+			if ( 'p' === $tag ) {
+				$inner_html = self::get_dom_inner_html( $child, $dom );
+				$md         = self::html_to_clean_markdown( $inner_html );
+				if ( '' !== $md ) {
+					$chunks[] = $md;
+				}
+				continue;
+			}
+
+			if ( 'blockquote' === $tag ) {
+				$inner_html = self::get_dom_inner_html( $child, $dom );
+				$md         = self::html_to_clean_markdown( $inner_html );
+				if ( '' !== $md ) {
+					$lines    = array_map( function( $l ) {
+						return '> ' . $l;
+					}, explode( "\n", $md ) );
+					$chunks[] = implode( "\n", $lines );
+				}
+				continue;
+			}
+
+			if ( 'ul' === $tag || 'ol' === $tag ) {
+				$ordered = ( 'ol' === $tag );
+				$items   = array();
+				$idx     = 1;
+				foreach ( $child->childNodes as $li ) {
+					if ( XML_ELEMENT_NODE === $li->nodeType && 'li' === strtolower( $li->nodeName ) ) {
+						$li_md = self::html_to_clean_markdown( self::get_dom_inner_html( $li, $dom ) );
+						$li_md = trim( preg_replace( '/\s+/', ' ', $li_md ) );
+						if ( '' !== $li_md ) {
+							$prefix  = $ordered ? ( $idx++ . '. ' ) : '- ';
+							$items[] = $prefix . $li_md;
+						}
+					}
+				}
+				if ( ! empty( $items ) ) {
+					$chunks[] = implode( "\n", $items );
+				}
+				continue;
+			}
+
+			if ( 'table' === $tag ) {
+				$table_md = self::render_table_block( $dom->saveHTML( $child ) );
+				if ( '' !== $table_md ) {
+					$chunks[] = $table_md;
+				}
+				continue;
+			}
+
+			if ( 'pre' === $tag ) {
+				$code = trim( html_entity_decode( $child->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+				if ( '' !== $code ) {
+					$chunks[] = "```\n" . $code . "\n```";
+				}
+				continue;
+			}
+
+			if ( 'img' === $tag ) {
+				$src = $child->getAttribute( 'data-src' );
+				if ( empty( $src ) || 0 === strpos( $src, 'data:image' ) ) {
+					$src = $child->getAttribute( 'data-lazy-src' );
+				}
+				if ( empty( $src ) || 0 === strpos( $src, 'data:image' ) ) {
+					$src = $child->getAttribute( 'src' );
+				}
+				if ( ! empty( $src ) && 0 !== strpos( $src, 'data:image' ) ) {
+					$alt      = trim( html_entity_decode( $child->getAttribute( 'alt' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+					$chunks[] = sprintf( '![%s](%s)', $alt, $src );
+				}
+				continue;
+			}
+
+			if ( 'a' === $tag ) {
+				$href = trim( $child->getAttribute( 'href' ) );
+				$text = trim( preg_replace( '/\s+/', ' ', html_entity_decode( $child->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+				if ( '' !== $href && '' !== $text && '#' !== $href ) {
+					$chunks[] = sprintf( '[%s](%s)', $text, $href );
+				} elseif ( $child->hasChildNodes() ) {
+					self::collect_dom_markdown( $child, $dom, $chunks );
+				}
+				continue;
+			}
+
+			// Conteneurs (div, section, article, span, etc.) : descente récursive
+			if ( $child->hasChildNodes() ) {
+				self::collect_dom_markdown( $child, $dom, $chunks );
+			}
+		}
+	}
+
+	/**
+	 * Retourne le HTML interne d'un nœud DOM.
+	 *
+	 * @param DOMNode     $node
+	 * @param DOMDocument $dom
+	 * @return string
+	 */
+	private static function get_dom_inner_html( $node, $dom ) {
+		$inner = '';
+		foreach ( $node->childNodes as $child ) {
+			$inner .= $dom->saveHTML( $child );
+		}
+		return $inner;
+	}
+
+	/**
 	 * Convertit du HTML inline/paragraphe en Markdown propre.
 	 *
 	 * @param string $html
@@ -442,6 +696,12 @@ class Geo_LLMS_Converter {
 				$yaml .= sprintf( "%s: %s\n", $key, $val );
 			} elseif ( is_bool( $val ) ) {
 				$yaml .= sprintf( "%s: %s\n", $key, $val ? 'true' : 'false' );
+			} elseif ( is_array( $val ) ) {
+				$items = array_map( function( $item ) {
+					$clean_item = str_replace( array( '"', "\n", "\r" ), array( '\"', ' ', '' ), (string) $item );
+					return '"' . $clean_item . '"';
+				}, array_values( $val ) );
+				$yaml .= sprintf( "%s: [%s]\n", $key, implode( ', ', $items ) );
 			} else {
 				// Échapper les guillemets et retours chariots
 				$clean_val = str_replace( array( '"', "\n", "\r" ), array( '\"', ' ', '' ), (string) $val );
